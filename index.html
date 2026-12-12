@@ -606,7 +606,7 @@
 
   <!-- Prompt Language -->
   <div class="card">
-    <div class="card-title" data-t="promptLang">لغة البرومبت</div>
+    <div class="card-title" data-t="promptLang">لغة المهمة (كل ما يراه الطالب)</div>
     <div class="pill-group">
       <label class="pill"><input type="radio" name="promptlang" value="ar" checked>🌙 <span data-t="plAr">عربي</span></label>
       <label class="pill"><input type="radio" name="promptlang" value="he">✡ <span data-t="plHe">עברית</span></label>
@@ -652,6 +652,7 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
+let taskLangTouched = false;
 const MUNA_LOGO = 'https://i.postimg.cc/SNgVgv8L/my-new-icon.png';
 
 const T = {
@@ -682,7 +683,7 @@ const T = {
     simLabel:'دمج فعاليات تدريبية / محاكاة تفاعلية',
     simDesc:'سيُضاف طلب لإنشاء أنشطة تفاعلية مثل اختبارات ذاتية، سيناريوهات، أو ألعاب تعليمية',
     sim1:'اختبار ذاتي',sim2:'سيناريو تفاعلي',sim3:'لعبة تعليمية',sim4:'سحب وإفلات',sim5:'بطاقات تعلم',sim6:'خط زمني',
-    promptLang:'لغة البرومبت', plAr:'عربي',plHe:'עברית',plEn:'English (أفضل لـ v0 / Bolt)',
+    promptLang:'لغة المهمة (كل ما يراه الطالب)', plAr:'عربي',plHe:'עברית',plEn:'English (أفضل لـ v0 / Bolt)',
     notesTitle:'ملاحظات إضافية', notesPh:'أي ملاحظات أو متطلبات إضافية...',
     buildBtn:'ابنِ البرومبت الذكي لي',
     resultTitle:'⭐ البرومبت الذكي الجاهز',
@@ -718,7 +719,7 @@ const T = {
     simLabel:'שלב פעילויות אינטראקטיביות / סימולציה',
     simDesc:'יתווסף בקשה ליצירת פעילויות כבחנים עצמיים, תרחישים, או משחקים לימודיים',
     sim1:'בוחן עצמי',sim2:'תרחיש',sim3:'משחק',sim4:'גרור ושחרר',sim5:'כרטיסיות',sim6:'ציר זמן',
-    promptLang:'שפת הפרומפט', plAr:'ערבית',plHe:'עברית',plEn:'English (מומלץ לـ v0 / Bolt)',
+    promptLang:'שפת המשימה (כל מה שהתלמיד רואה)', plAr:'ערבית',plHe:'עברית',plEn:'English (מומלץ לـ v0 / Bolt)',
     notesTitle:'הערות נוספות', notesPh:'כל הערה או דרישה נוספת...',
     buildBtn:'בנה לי פרומפט חכם ✨',
     resultTitle:'⭐ הפרומפט מוכן',
@@ -754,7 +755,7 @@ const T = {
     simLabel:'Include interactive simulations / training activities',
     simDesc:'A request will be added for self-quizzes, scenarios, or educational games',
     sim1:'Self Quiz',sim2:'Scenario',sim3:'Game',sim4:'Drag & Drop',sim5:'Flashcards',sim6:'Timeline',
-    promptLang:'Prompt Language', plAr:'Arabic',plHe:'Hebrew',plEn:'English (Best for v0 / Bolt)',
+    promptLang:'Task language (everything the student sees)', plAr:'Arabic',plHe:'Hebrew',plEn:'English (Best for v0 / Bolt)',
     notesTitle:'Additional Notes', notesPh:'Any additional requirements...',
     buildBtn:'Build My Smart Prompt ✨',
     resultTitle:'⭐ Your Smart Prompt is Ready',
@@ -777,6 +778,10 @@ function setLang(l) {
   ['ar','he','en'].forEach(x => document.getElementById('btn-'+x).classList.remove('active'));
   document.getElementById('btn-'+l).classList.add('active');
   applyTranslations();
+  if (!taskLangTouched) {
+    const r = document.querySelector('input[name="promptlang"][value="' + l + '"]');
+    if (r) r.checked = true;
+  }
 }
 
 function applyTranslations() {
@@ -795,6 +800,7 @@ function applyTranslations() {
 }
 
 // ── LOGO ──────────────────────────────────────────────────────────────────────
+document.querySelectorAll('input[name="promptlang"]').forEach(function(r) { r.addEventListener('change', function() { taskLangTouched = true; }); });
 document.getElementById('logoInput').addEventListener('change', function(e) {
   const file = e.target.files[0]; if (!file) return;
   const reader = new FileReader();
@@ -943,6 +949,23 @@ function copyAndOpenClaude() {
   if (!w) showToast(T[currentLang].copied);
 }
 
+
+// ── TASK (OUTPUT) LANGUAGE: labels for the student page come from T[promptLang] ──
+const GRADE_KEY = {'رابع':'g4','خامس':'g5','سادس':'g6','سابع':'g7','ثامن':'g8','تاسع':'g9'};
+const SUBJ_KEY = {'عربية':'sAr','עברית':'sHe','English':'sEn','رياضيات':'sMath','فيزياء':'sPhys','كيمياء':'sChem','بيولوجيا':'sBio','تاريخ':'sHist','مدنيات':'sCiv','جغرافيا':'sGeo','الدين':'sRel','علوم':'sSci'};
+const ATYPE_KEY = {worksheet:'a1', experiment:'a4', research:'a5'};
+const SIM_KEY = {selfQuiz:'sim1', scenario:'sim2', game:'sim3', dragdrop:'sim4', flashcards:'sim5', timeline:'sim6'};
+function outLabel(lang, key) {
+  if (!key) return '';
+  if (key === 'sEn') return lang === 'ar' ? 'اللغة الإنجليزية' : lang === 'he' ? 'אנגלית' : 'English';
+  return (T[lang] && T[lang][key]) || '';
+}
+const TASK_LANG_RULE = {
+  ar: 'لغة المهمة: العربية. كل ما يظهر للطالب في الصفحة (العناوين، التعليمات، الأسئلة، الأزرار، رسائل التغذية الراجعة، جدول المعايير، التقييم الذاتي وبطاقة التشجيع) يُكتب بالعربية فقط، بما في ذلك اسم الصف والمادة. إذا كُتب الموضوع أو الملاحظات أو المواد المرجعية بلغة أخرى، ترجم ما يظهر للطالب إلى العربية. الاستثناء الوحيد: في درس لغة، الأمثلة والنصوص بلغة الدرس نفسها.\n',
+  he: 'שפת המשימה: עברית. כל מה שהתלמיד רואה בדף (כותרות, הוראות, שאלות, כפתורים, הודעות משוב, טבלת הרובריקה, הערכה עצמית וכרטיס העידוד) נכתב בעברית בלבד, כולל שם הכיתה והמקצוע. אם הנושא, ההערות או חומרי העזר כתובים בשפה אחרת, תרגם לעברית את כל מה שמוצג לתלמיד. היוצא מן הכלל היחיד: בשיעור שפה, הדוגמאות והטקסטים נשארים בשפת השיעור.\n',
+  en: 'Task language: English. Everything the student sees on the page (headings, instructions, questions, buttons, feedback messages, rubric table, self-reflection and encouragement card) must be in English only, including the grade and subject names. If the topic, notes or reference materials are written in another language, translate everything shown to the student into English. The only exception: in a language lesson, examples and texts stay in the language being taught.\n'
+};
+
 // ── BUILD PROMPT ──────────────────────────────────────────────────────────────
 function buildPrompt() {
   const t = T[currentLang];
@@ -957,7 +980,7 @@ function buildPrompt() {
   const promptLang = document.querySelector('input[name="promptlang"]:checked') ? document.querySelector('input[name="promptlang"]:checked').value : 'ar';
   const notes = document.getElementById('notesInput').value.trim();
   const simEnabled = document.getElementById('simCheck').checked;
-  const simTypes = simEnabled ? Array.from(document.querySelectorAll('input[name="sim"]:checked')).map(x => x.closest('.pill').textContent.trim()) : [];
+  const simTypes = simEnabled ? Array.from(document.querySelectorAll('input[name="sim"]:checked')).map(x => outLabel(promptLang, SIM_KEY[x.value]) || x.value) : [];
   const pasteContent = document.getElementById('pasteContent').value.trim();
 
   if (!grade || !subj || !topic || !atype) { showToast(t.fillFields, true); return; }
@@ -987,6 +1010,11 @@ function buildPrompt() {
     thinkingListStr = defaultThinking[promptLang] || defaultThinking.ar;
   }
 
+  // everything the student sees follows the task language (promptLang), not the interface language
+  const gradeOut = outLabel(promptLang, GRADE_KEY[grade]) || grade;
+  const subjOut = outLabel(promptLang, SUBJ_KEY[subj]) || subj;
+  const atypeOut = outLabel(promptLang, ATYPE_KEY[atype]) || atypeLabel;
+  const langRule = TASK_LANG_RULE[promptLang] || TASK_LANG_RULE.ar;
   const goldenBlock = getGoldenStructureBlock(promptLang, topic, thinkingListStr, teacherNameForBlock);
 
   let simSec = '';
@@ -1014,15 +1042,16 @@ function buildPrompt() {
   if (promptLang === 'ar') {
     prompt = 'أنت مصمم تعليمي خبير في بناء صفحات HTML تفاعلية واحترافية للتقييم البديل.\n\n'
       + 'المعلمة: ' + (teacher || 'منى مصطفى') + '\n'
-      + 'الصف: ' + grade + '\n'
-      + 'المادة: ' + subj + '\n'
+      + 'الصف: ' + gradeOut + '\n'
+      + 'المادة: ' + subjOut + '\n'
       + 'الموضوع: ' + topic + '\n'
-      + 'مستويات التفكير: ' + (thinking.join('، ') || 'مناسبة للمرحلة') + '\n'
-      + 'نوع التقييم: ' + atypeLabel + '\n'
+      + 'مستويات التفكير: ' + thinkingListStr + '\n'
+      + 'نوع التقييم: ' + atypeOut + '\n'
+      + langRule
       + (notes ? 'ملاحظات: ' + notes + '\n' : '')
       + '\nمتطلبات التصميم:\n'
       + logoInstruction + '\n'
-      + '- تصميم بصري احترافي يناسب الصف ' + grade + '\n'
+      + '- تصميم بصري احترافي يناسب الصف ' + gradeOut + '\n'
       + '- ألوان متناسقة، خطوط عربية جميلة، واجهة سهلة للطلاب\n'
       + '- تضمين اسم المعلمة والصف والمادة في الرأس\n'
       + '- قسم تعليمات واضح في البداية'
@@ -1030,45 +1059,47 @@ function buildPrompt() {
       + goldenBlock
       + (atype === 'worksheet' ? worksheetBlock : '')
       + simSec
-      + (atype !== 'worksheet' ? '\n\nابنِ محتوى مناسباً لـ "' + atypeLabel + '" حول "' + topic + '" لصف ' + grade + ' مادة ' + subj + '.\nطوّر مستويات التفكير: ' + (thinking.join('، ') || 'المناسبة') + '\nأضف معايير تقييم (Rubric) واضحة.' : '')
+      + (atype !== 'worksheet' ? '\n\nابنِ محتوى مناسباً لـ "' + atypeOut + '" حول "' + topic + '" لصف ' + gradeOut + ' مادة ' + subjOut + '.\nطوّر مستويات التفكير: ' + thinkingListStr + '\nأضف معايير تقييم (Rubric) واضحة.' : '')
       + '\n\nالناتج النهائي: كود HTML كامل ومكتفٍ بذاته.';
   } else if (promptLang === 'he') {
     prompt = 'אתה מעצב חינוכי מומחה בבניית דפי HTML אינטראקטיביים להערכה חלופית.\n\n'
       + 'מורה: ' + (teacher || 'מונא מוסטפא') + '\n'
-      + 'כיתה: ' + grade + '\n'
-      + 'מקצוע: ' + subj + '\n'
+      + 'כיתה: ' + gradeOut + '\n'
+      + 'מקצוע: ' + subjOut + '\n'
       + 'נושא: ' + topic + '\n'
-      + 'רמות חשיבה: ' + (thinking.join(', ') || 'מתאים לגיל') + '\n'
-      + 'סוג הערכה: ' + atypeLabel + '\n'
+      + 'רמות חשיבה: ' + thinkingListStr + '\n'
+      + 'סוג הערכה: ' + atypeOut + '\n'
+      + langRule
       + (notes ? 'הערות: ' + notes + '\n' : '')
       + '\nדרישות עיצוב:\n'
       + logoInstruction + '\n'
-      + '- עיצוב מקצועי לכיתה ' + grade + ', צבעים הרמוניים, ממשק ידידותי\n'
+      + '- עיצוב מקצועי לכיתה ' + gradeOut + ', צבעים הרמוניים, ממשק ידידותי\n'
       + '- כותרת עם שם המורה, כיתה, מקצוע'
       + srcNote + pasteNote
       + goldenBlock
       + (atype === 'worksheet' ? worksheetBlock : '')
       + simSec
-      + (atype !== 'worksheet' ? '\n\nבנה "' + atypeLabel + '" בנושא "' + topic + '" לכיתה ' + grade + ' ב' + subj + '.\nפתח חשיבה: ' + (thinking.join(', ') || 'מתאים') + '\nכלול רובריקת הערכה.' : '')
+      + (atype !== 'worksheet' ? '\n\nבנה "' + atypeOut + '" בנושא "' + topic + '" לכיתה ' + gradeOut + ' ב' + subjOut + '.\nפתח חשיבה: ' + thinkingListStr + '\nכלול רובריקת הערכה.' : '')
       + '\n\nתוצר סופי: קוד HTML מלא ועצמאי.';
   } else {
     prompt = 'You are an expert educational designer for interactive HTML alternative assessment pages.\n\n'
       + 'Teacher: ' + (teacher || 'Muna Mustafa') + '\n'
-      + 'Grade: ' + grade + '\n'
-      + 'Subject: ' + subj + '\n'
+      + 'Grade: ' + gradeOut + '\n'
+      + 'Subject: ' + subjOut + '\n'
       + 'Topic: ' + topic + '\n'
-      + 'Thinking Levels: ' + (thinking.join(', ') || 'grade-appropriate') + '\n'
-      + 'Assessment Type: ' + atypeLabel + '\n'
+      + 'Thinking Levels: ' + thinkingListStr + '\n'
+      + 'Assessment Type: ' + atypeOut + '\n'
+      + langRule
       + (notes ? 'Notes: ' + notes + '\n' : '')
       + '\nDesign Requirements:\n'
       + logoInstruction + '\n'
-      + '- Professional design for grade ' + grade + ', harmonious colors, student-friendly\n'
+      + '- Professional design for grade ' + gradeOut + ', harmonious colors, student-friendly\n'
       + '- Header with teacher name, grade, subject'
       + srcNote + pasteNote
       + goldenBlock
       + (atype === 'worksheet' ? worksheetBlock : '')
       + simSec
-      + (atype !== 'worksheet' ? '\n\nBuild "' + atypeLabel + '" content on "' + topic + '" for grade ' + grade + ' in ' + subj + '.\nDevelop thinking at: ' + (thinking.join(', ') || 'appropriate levels') + '\nInclude assessment rubric.' : '')
+      + (atype !== 'worksheet' ? '\n\nBuild "' + atypeOut + '" content on "' + topic + '" for grade ' + gradeOut + ' in ' + subjOut + '.\nDevelop thinking at: ' + thinkingListStr + '\nInclude assessment rubric.' : '')
       + '\n\nFinal output: Complete, self-contained HTML code.';
   }
 
